@@ -277,11 +277,25 @@ document.getElementById("enableNotifications").addEventListener("click", functio
       });
       const result = await response.json();
       if (!response.ok || !result.success) {
-        message("پاشەکەوتکردن سەرکەوتوو نەبوو: " + (result.error || "هەڵەی نەناسراو"));
+        const serverError = result.message || result.error || result.details || "هەڵەی نەناسراو";
+        message("پاشەکەوتکردن سەرکەوتوو نەبوو: " + serverError);
+        console.error("Arvan admin update failed:", result);
         return;
       }
+
       await refreshPrices();
-      message("نرخەکان بە سەرکەوتوویی نوێکرانەوە.");
+
+      if (result.notification_sent) {
+        message("نرخەکان نوێکرانەوە و ئاگادارکردنەوە بە سەرکەوتوویی نێردرا.");
+      } else if (result.notification_skipped) {
+        message("نرخەکان هیچ گۆڕانکارییان تێدا نەبوو؛ ئاگادارکردنەوە نەنێردرا.");
+      } else {
+        const notificationError = typeof result.notification_error === "string"
+          ? result.notification_error
+          : JSON.stringify(result.notification_error || "هۆکاری نەناسراو");
+        message("نرخەکان نوێکرانەوە، بەڵام ئاگادارکردنەوە نەچوو. هۆکار: " + notificationError);
+        console.error("Arvan OneSignal notification failed:", result);
+      }
     } catch (error) {
       message("پاشەکەوتکردن نەکرا. پەیوەندیی ئینتەرنێت بپشکنە.");
     }
